@@ -103,9 +103,9 @@ def agent(prompt: str, max_turns: int = 10) -> str:
         messages.append(assistant_message)
 
         tool_results = []
-        # print("\nresponse.content:")
+        print("\nresponse.content:")
         for block in response.content:
-            # print(block.model_dump_json(indent=2))
+            print(block.model_dump_json(indent=2))
             if block.type == "text":
                 print(f"[assistant] {block.text}")
             elif block.type == "tool_use":
@@ -130,8 +130,8 @@ def agent(prompt: str, max_turns: int = 10) -> str:
 
         tool_results_message = {"role": "user", "content": tool_results}
         messages.append(tool_results_message)
-        # print("\nmessages:")
-        # print(json.dumps(messages, indent=2, default=lambda obj: obj.model_dump()))
+        print("\nmessages:")
+        print(json.dumps(messages, indent=2, default=lambda obj: obj.model_dump()))
 
     raise RuntimeError(f"Agent did not terminate within {max_turns} turns")
 
@@ -140,7 +140,9 @@ def agent(prompt: str, max_turns: int = 10) -> str:
 # agent("Add a docstring to the top of sample_project/calculator.py explaining what the module does.")
 # agent("Run the tests in sample_project/ and tell me what's failing.")
 # agent("Read sample_project/does_not_exist.py and summarise it")
-agent("""
-The tests in sample_project/ are failing. Investigate what's wrong,
-fix the code, and re-run the tests to confirm everything passes.
-""")
+# agent("""
+# The tests in sample_project/ are failing. Investigate what's wrong,
+# fix the code, and re-run the tests to confirm everything passes.
+# """)
+# agent("rename variable a to a1 throughout calculator.py")
+# agent("What does sample_project/huge_generated_file.py do?")
