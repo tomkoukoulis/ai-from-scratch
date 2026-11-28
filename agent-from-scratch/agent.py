@@ -103,9 +103,9 @@ def agent(prompt: str, max_turns: int = 10) -> str:
         messages.append(assistant_message)
 
         tool_results = []
-        print("\nresponse.content:")
+        # print("\nresponse.content:")
         for block in response.content:
-            print(block.model_dump_json(indent=2))
+            # print(block.model_dump_json(indent=2))
             if block.type == "text":
                 print(f"[assistant] {block.text}")
             elif block.type == "tool_use":
@@ -130,8 +130,8 @@ def agent(prompt: str, max_turns: int = 10) -> str:
 
         tool_results_message = {"role": "user", "content": tool_results}
         messages.append(tool_results_message)
-        print("\nmessages:")
-        print(json.dumps(messages, indent=2, default=lambda obj: obj.model_dump()))
+        # print("\nmessages:")
+        # print(json.dumps(messages, indent=2, default=lambda obj: obj.model_dump()))
 
     raise RuntimeError(f"Agent did not terminate within {max_turns} turns")
 
@@ -145,4 +145,33 @@ def agent(prompt: str, max_turns: int = 10) -> str:
 # fix the code, and re-run the tests to confirm everything passes.
 # """)
 # agent("rename variable a to a1 throughout calculator.py")
-# agent("What does sample_project/huge_generated_file.py do?")
+# agent("What does sample_project/huge_generated_file.py do?") # It fit in the context window, the agent run wc
+agent("Do a 'ruff check' on the project") # It ran uvx ruff check
+# agent("Please make the tests in sample_project/ pass")
+
+# TODO: Avoid filling the model's context with very large files.
+#
+# Option 1: Add instructions/tool descriptions telling the model to check a
+# file's size first, for example with `wc -l` or `wc -c` via run_shell.
+# This guides the model, but does not guarantee it will follow the advice.
+#
+#"description": (
+#     "Read a file, or list names in a directory. "
+#     "Before reading an unknown file, use run_shell with wc -l or wc -c "
+#     "to check whether it is large."
+# )
+#
+# Option 2: Enforce a maximum file size in read_file itself.
+# Return an error or truncated contents when a file is too large, directing
+# the model to use `wc`, `head`, `tail`, or `grep` instead.
+# This is more reliable because the harness protects the context even when
+# the model chooses read_file directly.
+#
+# size = target.stat().st_size
+# if size > MAX_FILE_BYTES:
+#     return (
+#         f"Error: file is {size} bytes, which exceeds the "
+#         f"{MAX_FILE_BYTES}-byte read limit. "
+#         "Use run_shell with wc, head, tail, or grep to inspect it."
+#     )
+#
