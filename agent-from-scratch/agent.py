@@ -4,6 +4,7 @@ import json
 import anthropic
 import subprocess
 from dotenv import load_dotenv
+from datetime import datetime, timezone
 
 # Load environment variables
 load_dotenv()
@@ -86,6 +87,21 @@ def run_tool(name: str, arguments: dict) -> str:
     except Exception as e:
         return f"Error: {type(e).__name__}: {e}"
 
+def to_plain(content):
+    if isinstance(content, str):
+        return content
+    return [block if isinstance(block, dict) else block.model_dump() for block in content]
+
+def save_trace(prompt, messages, outcome, path="traces.jsonl"):
+    record = {
+        "time": datetime.now(timezone.utc).isoformat(),
+        "prompt": prompt,
+        "outcome": outcome,
+        "messages": [{"role": m["role"], "content": to_plain(m["content"])} for m in messages],
+    }
+    with open(path, "a") as f:
+        f.write(json.dumps(record) + "\n")
+
 def agent(prompt: str, max_turns: int = 10) -> str:
     messages = [{"role": "user", "content": prompt}]
 
@@ -123,6 +139,7 @@ def agent(prompt: str, max_turns: int = 10) -> str:
 
         print("\nresponse.stop_reason:")
         print(response.stop_reason)
+        save_trace(prompt, messages, response.stop_reason)
         if response.stop_reason == "end_turn":
             return next((block.text for block in response.content if block.type == "text"), "")
         if not tool_results:
@@ -133,6 +150,7 @@ def agent(prompt: str, max_turns: int = 10) -> str:
         # print("\nmessages:")
         # print(json.dumps(messages, indent=2, default=lambda obj: obj.model_dump()))
 
+    save_trace(prompt, messages, "max_turns")
     raise RuntimeError(f"Agent did not terminate within {max_turns} turns")
 
 # agent("What does the project in sample_project do? First get a directory listing, then read and summarise one file at a time before moving onto the next one.")
